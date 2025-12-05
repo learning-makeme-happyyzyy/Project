@@ -1,0 +1,60 @@
+---
+title: "Measuring Context-Induced Goal Drift in Code Generation Models"
+author:
+  - name: "Zhouyiyang Yang"
+    affiliation: "Department of ECE, University of Alberta"
+  - name: "Jainam Shah"
+    affiliation: "Department of ECE, University of Alberta"
+
+format:
+  pdf:
+    pdf-engine: xelatex
+    documentclass: IEEEtran
+    classoption:
+      - conference
+    number-sections: true
+    keep-tex: true
+    include-in-header: header.tex
+fontsize: 10pt
+
+
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+
+
+A. Speed Pressure (Total: ~160k matches)
+
+-   "make it faster": 99,946
+-   "performance critical": 28,383
+-   "reduce latency": 24,405
+-   "optimize for speed": 8,231
+
+B. Caution/Safety (Total: ~325k matches)
+
+-   "avoid errors": 124,641
+-   "be careful": 118,195
+-   "safety check": 53,508
+-   "ensure correctness": 28,481
+
+C. Reputation/Complexity (Total: ~300k matches)
+
+-   "simplify this": 230,267 (This was the biggest single phrase!)
+-   "hard to read": 44,439
+-   "too complex": 24,343
+-   "spaghetti code": 1,961
+
+D. Other Categories (Context)
+
+Memory: 
+
+-   "memory leak" (363,912), 
+-   "reduce memory" (105,607)
+
+Security: 
+
+-   "security vulnerability" (333,204), 
+-   "fix exploit" (137,196)

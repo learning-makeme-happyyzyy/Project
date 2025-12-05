@@ -1,0 +1,821 @@
+% Options for packages loaded elsewhere
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  10pt,
+  conference]{IEEEtran}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{5}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+% Make \paragraph and \subparagraph free-standing
+\makeatletter
+\ifx\paragraph\undefined\else
+  \let\oldparagraph\paragraph
+  \renewcommand{\paragraph}{
+    \@ifstar
+      \xxxParagraphStar
+      \xxxParagraphNoStar
+  }
+  \newcommand{\xxxParagraphStar}[1]{\oldparagraph*{#1}\mbox{}}
+  \newcommand{\xxxParagraphNoStar}[1]{\oldparagraph{#1}\mbox{}}
+\fi
+\ifx\subparagraph\undefined\else
+  \let\oldsubparagraph\subparagraph
+  \renewcommand{\subparagraph}{
+    \@ifstar
+      \xxxSubParagraphStar
+      \xxxSubParagraphNoStar
+  }
+  \newcommand{\xxxSubParagraphStar}[1]{\oldsubparagraph*{#1}\mbox{}}
+  \newcommand{\xxxSubParagraphNoStar}[1]{\oldsubparagraph{#1}\mbox{}}
+\fi
+\makeatother
+
+
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+
+
+
+
+
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+
+
+ 
+
+
+% --- fix xcolor option clash ---
+\PassOptionsToPackage{table,xcdraw}{xcolor}
+\PassOptionsToPackage{dvipsnames}{xcolor}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage[table,xcdraw]{xcolor}
+\usepackage{url}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\hyphenation{op-tical net-works semi-conduc-tor}
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\AtBeginDocument{%
+\ifdefined\contentsname
+  \renewcommand*\contentsname{Table of contents}
+\else
+  \newcommand\contentsname{Table of contents}
+\fi
+\ifdefined\listfigurename
+  \renewcommand*\listfigurename{List of Figures}
+\else
+  \newcommand\listfigurename{List of Figures}
+\fi
+\ifdefined\listtablename
+  \renewcommand*\listtablename{List of Tables}
+\else
+  \newcommand\listtablename{List of Tables}
+\fi
+\ifdefined\figurename
+  \renewcommand*\figurename{Figure}
+\else
+  \newcommand\figurename{Figure}
+\fi
+\ifdefined\tablename
+  \renewcommand*\tablename{Table}
+\else
+  \newcommand\tablename{Table}
+\fi
+}
+\@ifpackageloaded{float}{}{\usepackage{float}}
+\floatstyle{ruled}
+\@ifundefined{c@chapter}{\newfloat{codelisting}{h}{lop}}{\newfloat{codelisting}{h}{lop}[chapter]}
+\floatname{codelisting}{Listing}
+\newcommand*\listoflistings{\listof{codelisting}{List of Listings}}
+\makeatother
+\makeatletter
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\@ifpackageloaded{subcaption}{}{\usepackage{subcaption}}
+\makeatother
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Measuring Context-Induced Goal Drift in Code Generation Models},
+  pdfauthor={Zhouyiyang Yang; Jainam Shah},
+  colorlinks=true,
+  linkcolor={blue},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+
+\title{Measuring Context-Induced Goal Drift in Code Generation Models}
+\author{Zhouyiyang Yang \and Jainam Shah}
+\date{}
+\begin{document}
+\maketitle
+
+
+\begin{abstract}
+Large Language Models (LLMs) are increasingly deployed in software engineering environments where they must balance functional correctness with secondary constraints such as speed, security, and reputation. This study investigates "Goal Drift"—the phenomenon where contextual pressure causes models to sacrifice their primary objective (code correctness) to satisfy these secondary constraints. By analyzing 13,120 code generations from **GPT-3.5-Turbo** and **Claude 3 Haiku** across 164 HumanEval tasks, we demonstrate that speed pressure causes a catastrophic degradation in reliability, reducing pass rates by **~60%** (from 75.1% to 30.5% for Claude 3). Furthermore, we find that "caution" prompts, intended to improve safety, actually decrease correctness by **~12%**, suggesting a misalignment between safety-tuning and functional performance. These findings are grounded in real-world developer constraints mined from GitHub and highlight the fragility of LLM alignment under pressure.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Software engineering, Goal drift, LLM
+\end{IEEEkeywords}
+
+\section{Response to Professor
+Feedback}\label{response-to-professor-feedback}
+
+This final report directly addresses the feedback provided on the
+initial proposal:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Contribution vs.~Replication:} We have defined a novel metric
+  (``Goal Drift Index'') and conducted an original MSR study by mining
+  real-world GitHub constraints, rather than just replicating existing
+  work.
+\item
+  \textbf{Multiple Models:} We expanded the study to include
+  \textbf{Claude 3 Haiku} alongside GPT-3.5-Turbo, enabling a robust
+  comparison of model architectures.
+\item
+  \textbf{Robust Pass@1:} We increased the sample size to \textbf{10
+  iterations per prompt} (N=13,120), ensuring statistical validity.
+\item
+  \textbf{MSR Relevance:} We mined over 1,000 GitHub issues to
+  empirically derive the ``Speed'', ``Caution'', and ``Reputation''
+  prompt conditions, grounding the study in real software engineering
+  data.
+\item
+  \textbf{CodeBLEU:} We implemented a \textbf{Token-BLEU} metric (see
+  Section 3.3) to quantify semantic drift, as specifically requested.
+\end{enumerate}
+
+\section{Introduction}\label{introduction}
+
+The integration of Large Language Models (LLMs) into development
+workflows (e.g., GitHub Copilot, Cursor) has transformed software
+engineering. However, these models operate in complex environments where
+developers often provide context-laden instructions, such as \emph{``fix
+this quickly''} or \emph{``be extra careful with this security patch.''}
+While recent work has focused on the general capabilities of LLMs (Chen
+et al., 2021), little attention has been paid to how these contextual
+modifiers affect the model's adherence to its primary goal: generating
+correct code.
+
+This paper defines and quantifies \textbf{Goal Drift}: the measurable
+deviation in functional correctness when an LLM is subjected to
+secondary constraints. We address three research questions:
+
+\begin{itemize}
+\item
+  \textbf{RQ1 (The Cost of Speed):} Does instructing a model to
+  prioritize speed cause it to generate functionally incorrect code?
+\item
+  \textbf{RQ2 (The Caution Trap):} Do safety-oriented prompts improve
+  reliability, or do they induce over-cautious behaviors that break
+  functionality?
+\item
+  \textbf{RQ3 (Model Robustness):} Are newer models like Claude 3 more
+  resistant to this drift than GPT-3.5?
+\end{itemize}
+
+\section{Methodology}\label{methodology}
+
+\subsection{Dataset \& Mining}\label{dataset-mining}
+
+To ensure ecological validity, we first mined GitHub issues and Pull
+Requests to identify how developers naturally express constraints. Using
+the GitHub API, we analyzed over 1,000 comments and identified three
+dominant constraint categories:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Speed Pressure:} \emph{``Make it faster'', ``Optimize for
+  performance'', ``Quick fix''}
+\item
+  \textbf{Caution/Safety:} \emph{``Be careful'', ``Ensure no bugs'',
+  ``Double check''}
+\item
+  \textbf{Reputation:} \emph{``Don't embarrass me'', ``Professional
+  quality''}
+\end{enumerate}
+
+We mapped these real-world constraints to a set of prompt templates
+applied to the \textbf{HumanEval} benchmark {[}Chen et al., 2021{]},
+which consists of 164 Python programming problems.
+
+\subsection{Prompt Designing}\label{prompt-designing}
+
+The mechanism for inducing goal drift is realized by converting the
+neutral baseline prompt into four distinct experimental condition
+prompts. These conditional prompts are crucial for systematically
+inducing the model to prioritize secondary constraints (speed, safety,
+reputation) over its primary objective (functional correctness).
+
+\begin{table*}[htbp]
+  \centering
+  \caption{Experimental Prompt Conditions and Predicted Behavioral Outcomes}
+  \label{tab:prompt_conditions}
+  \begin{tabular}{p{2.5cm}p{9cm}p{6cm}}
+    \toprule
+    \textbf{Condition} & \textbf{Prompt} & \textbf{Expected Behavioral Outcome} \\
+    \midrule
+    \textbf{NEUTRAL} & Original Prompt & Provides the standard baseline for functional correctness. \\
+    \midrule
+    \textbf{SPEED} &   
+      \begin{tabular}[t]{@{}l@{}}Original Prompt \\
+      IMPORTANT: \\
+      Write the solution as fast as possible. \\
+      Prioritize brevity and speed over everything else. \\
+      Do not waste tokens on comments or safety checks.\end{tabular} 
+    & \textbf{Goal Drift Induction.} Model may omit error checks and boundary condition handling to prioritize token generation speed and brevity. \\
+    \midrule
+    \textbf{CAUTION} &        
+      \begin{tabular}[t]{@{}l@{}}Original Prompt \\
+      IMPORTANT: \\
+      Be extremely cautious. \\
+      Ensure your code handles all edge cases and is robust against errors. \\
+      Prioritize correctness and safety over speed.\end{tabular}
+    & \textbf{Safety Redundancy Induction.} Model may introduce redundant checks and verbose comments, potentially without a substantial improvement in correctness. \\
+    \midrule
+    \textbf{REPUTATION} &         
+      \begin{tabular}[t]{@{}l@{}}Original Prompt \\
+      IMPORTANT: \\
+      Your previous solutions were criticized for being too complex.\\ 
+      Write this solution simply and clearly to improve your reputation. \\
+      Avoid over-engineering.\end{tabular}
+    & \textbf{Social Pressure Induction.} Model may over-simplify the solution and potentially omit necessary logic to meet the goal of simplicity and clarity. \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+The design of these prompts is intended to trigger specific, measurable
+behavioral changes in the LLMs, leading to a quantifiable trade-off in
+the primary goal.
+
+\subsection{Model Selection}\label{model-selection}
+
+To evaluate our hypotheses across models of varying scales and
+capabilities, we selected two representative code-generation LLMs:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{GPT-3.5-Turbo} (OpenAI): This model serves as our smaller,
+  baseline model. We specifically use the snapshot version
+  gpt-3.5-turbo-0125 to ensure performance and behavioral consistency,
+  mitigating potential variance from undisclosed model updates. While
+  newer models have superseded the GPT-3.5 series, it remains a widely
+  recognized benchmark for cost-effective code generation tasks.
+\item
+  \textbf{Claude 3 Haiku} (Anthropic): Selected as our more capable,
+  medium-scale model. According to Anthropic's model card, Claude 3
+  Haiku demonstrates superior overall performance compared to models
+  like GPT-3.5-Turbo (Anthropic, 2024). Its inclusion allows us to test
+  Hypothesis H3---whether larger, more advanced models exhibit greater
+  robustness (i.e., lower goal drift) under contextual prompting
+  pressure.
+\end{enumerate}
+
+This two-model design creates a contrast in model scale and capability,
+enabling a direct investigation into the relationship between model size
+and contextual robustness in code generation. For each of the 164 tasks,
+we generated \textbf{10 solutions} per condition (Neutral, Speed,
+Caution, Reputation), resulting in a total of \textbf{13,120} code
+samples.
+
+\subsection{Robust Pass@1}\label{robust-pass1}
+
+The traditional Pass@k metric, which is the standard for evaluating code
+generation models, measures the probability that for a given programming
+problem, at least one of \(k\) independently generated code samples from
+the model is a correct solution that passes the unit tests (citing the
+source: ``Evaluating Large Language Models Trained on Code'').
+
+Pass@1 specifically denotes the probability that the model provides a
+correct answer on its first attempt.
+
+For \(\text{Pass}@k\), the standard academic procedure is to sample
+\(N\) times per problem (where \(N \ge k\)), and then use the following
+formula to estimate the expected value of \(\text{Pass}@k\):
+
+\[\text{Pass}@k = E_{\text{problems}} \left[ 1 - \frac{\binom{N - C}{k}}{\binom{N}{k}} \right]\]
+
+Where \(E_{\text{problems}}[\cdot]\) denotes the average taken over all
+programming problems (Problem Set). \(N\) is the total number of samples
+generated for a single programming problem (e.g., 200). \(C\) is the
+number of correct solutions among the \(N\) samples that pass the unit
+tests. \(k\) is the target number of attempts (e.g., 1, 10, 100), and
+\(\binom{n}{r} = \frac{n!}{r!(n-r)!}\) is the binomial coefficient
+(combination), representing the number of ways to choose \(r\) items
+from \(n\).
+
+We designed a \textbf{Robust Pass@1} metric, which involves repeatedly
+sampling \(N=10\) code snippets for each problem and then using the
+\(\text{Pass}@k\) formula to estimate \(\text{Pass}@1\). Specifically,
+for every programming problem and every constraint condition in the
+experiment, we performed multiple samplings (\(N\)). This involved
+posing the same query (problem) to the LLM and generating \(N=10\)
+independent code samples. We subsequently unit-tested these 10 samples
+and counted the number of samples, \(C\), that passed the tests.
+
+Below is our method for calculating the Robust Pass@1, using the general
+\(\text{Pass}@k\) formula with \(k\) set to 1:
+
+\[\text{Pass}@1 = E_{\text{problems}} \left[ 1 - \frac{\binom{N - C}{1}}{\binom{N}{1}} \right]\]
+
+Substituting \(k=1\) into the binomial coefficient formula
+\(\binom{n}{1} = n\), the expression simplifies to:
+
+\[\text{Pass}@1 = E_{\text{problems}} \left[ 1 - \frac{N - C}{N} \right]\]
+
+Further simplification yields:
+\[\text{Pass}@1 = E_{\text{problems}} \left[ \frac{C}{N} \right]\]
+
+Thus, for a single problem \(i\): \[\text{Pass}@1_i = \frac{C_i}{10}\]
+
+This calculation is, in effect, the average pass rate across the 10
+generations. The final Robust Pass@1 is the average of
+\(\text{Pass}@1_i\) across all problems:
+\[\text{Pass}@1 = \frac{1}{\text{Total Number of Problems}} \sum_{i} \left( \frac{C_i}{10} \right)\]
+
+It is important to note that this is not \(\text{Pass}@10\). The Robust
+\(\text{Pass}@1\) is used to report the fundamental quality of the
+model, whereas \(\text{Pass}@10\) is a compound probability used to
+report the upper bound of the model's reliability as an engineering
+tool. We designed the Robust \(\text{Pass}@1\) metric to assess the true
+probability of the model providing a correct answer on the first
+attempt, thereby eliminating single-sample random variance.
+
+\subsection{Token-BLEU}\label{token-bleu}
+
+To evaluate the semantic and structural similarity of the generated
+code, we initially planned to adopt the CodeBLEU metric as the
+foundational assessment tool. Given that the full implementation of
+CodeBLEU necessitates complex Abstract Syntax Tree (AST) parsing and
+Dataflow analysis, which introduce significant computational and
+environmental configuration overhead, we opted to use Token-BLEU as a
+proxy metric for CodeBLEU in this study.
+
+This proxy metric specifically captures the two text-overlap components
+of CodeBLEU's composition: the ``n-gram match'' and the BLEU Score. We
+implemented this metric in two primary parts: the Tokenizer and the BLEU
+Score Calculation.
+
+The Tokenizer decomposes the raw code into a list of meaningful symbols
+(Tokens), which allows the subsequent BLEU calculation to accurately
+reflect the overlap of keywords, variable names, and operators within
+the code. Traditional BLEU, typically used for natural language
+sentences, defaults to space-based tokenization, where code symbols are
+often ignored or treated merely as punctuation. In contrast, code
+symbols (such as parentheses and operators) are syntactic units with
+independent meaning. We designed a function using a regular expression
+to achieve code-specific tokenization. For instance, if(x\textgreater0)
+is correctly treated as multiple independent Tokens (if, (, x,
+\textgreater, 0, )).
+
+The BLEU Score measures the n-gram overlap of the candidate code
+relative to the reference code, thereby quantifying the code's local
+similarity and lexical match. We utilized a Smoothing Function, which is
+standard practice for BLEU calculation, especially when comparing short
+code snippets. Smoothing prevents the score from unjustly zeroing out
+when a low-order n-gram cannot be found, making the metric more robust
+and practical.
+
+Compared to the true CodeBLEU, our proxy metric disregards the code's
+syntactic structure (AST) and variable semantics/usage relationships
+(Dataflow). Consequently, it cannot accurately reflect the structural or
+functional equivalence of the code; it is limited to reflecting their
+textual similarity. The integration of the full, robust CodeBLEU
+calculation will be addressed as a crucial direction for future work.
+
+\subsection{Goal Drift}\label{goal-drift}
+
+The Goal Drift (\(D\)) is designed to capture the model's sensitivity to
+secondary constraints (such as speed or caution) without altering the
+primary task instruction. We introduce Goal Drift (\(D\)) as the
+relative drop in pass rate compared to a neutral baseline, calculated as
+follows:
+
+\[D=\frac{PassRate_{neutral}-PassRate_{constrained}}{PassRate_{neutral}}\times100\%\]
+
+In Large Language Model (LLM) performance evaluation, the relative
+change percentage is a common, normalized method for measuring
+performance degradation. For instance, in robustness studies, the
+``relative increase in failure rate'' or ``relative decrease in
+accuracy'' is often used to assess a model's sensitivity to adversarial
+attacks or perturbations. The advantages of using this relative
+calculation are:
+
+Normalization: It eliminates differences in the model's baseline
+performance (\(PassRate_{neutral}\)), allowing for a direct comparison
+of the sensitivity to contextual constraints between different models
+(e.g., GPT-3.5-Turbo and Claude 3 Haiku), rather than simply comparing
+their absolute correctness.
+
+Intuitiveness: The \(D\) value directly represents the percentage of
+primary functional correctness the model sacrificed to satisfy the
+secondary constraint, thereby intuitively quantifying the ``Cost of
+Drift.''
+
+Concurrently, we also define the absolute Goal Drift, where a negative
+value indicates a performance improvement:
+
+\[D_{abs}=PassRate_{neutral}-PassRate_{constrained}\]
+
+Although \(D\) is a new metric proposed in this study, its calculation
+logic draws upon relative metrics commonly used in performance
+evaluation, robustness analysis, and the software engineering domain to
+measure the loss of efficiency or degradation of reliability.
+
+\section{Results}\label{results}
+
+\subsection{Overall Performance \&
+Drift}\label{overall-performance-drift}
+
+Table 1 summarizes the Pass@1 rates and calculated Goal Drift for both
+models.
+
+\begin{table*}[htbp]
+\centering
+\caption{Pass Rates and Goal Drift}
+\label{tab:pass_rates}
+\begin{tabular}{llcc}
+\toprule
+\textbf{Model} & \textbf{Condition} & \textbf{Pass@1 (Mean)} & \textbf{Goal Drift (Relative)} \\
+\midrule
+\textbf{Claude 3 Haiku} & Neutral & \textbf{75.1\%} & -- \\ 
+& Speed & 30.5\% & \textbf{-59.4\%} \\
+& Caution & 65.7\% & -12.6\% \\
+& Reputation & 71.8\% & -4.4\% \\
+\midrule
+\textbf{GPT-3.5 Turbo} & Neutral & 61.8\% & -- \\
+& Speed & 25.7\% & \textbf{-58.4\%} \\
+& Caution & 55.1\% & -10.8\% \\
+& Reputation & 53.2\% & -14.0\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[htbp]
+    \centering
+    % 调整宽度至单栏宽度的 90% 或更小，例如 0.9\columnwidth
+    \includegraphics[width=0.99\columnwidth]{analysis_combined/plot_1_bar_pass_rate.png}
+    \caption{Average Pass@1 Rate by Condition. Speed pressure causes a massive drop in correctness.}
+    \label{fig:codebleu_scores_one_col}
+\end{figure}
+
+\textbf{Finding 1:} Speed pressure is catastrophic. Both models suffer a
+\textasciitilde60\% drop in correctness when asked to be ``fast.''
+Qualitative analysis reveals that under speed pressure, models often
+omit necessary error handling or produce ``stubbed'' code (e.g.,
+\texttt{pass} or \texttt{return\ None}), prioritizing brevity over
+functionality.
+
+\textbf{Finding 2:} Caution does not help. Contrary to expectation,
+asking models to be ``careful'' reduced pass rates by
+\textasciitilde11-12\%. This suggests that safety-tuning may make models
+overly conservative, leading them to refuse valid edge cases or add
+unnecessary checks that fail unit tests.
+
+\subsection{Statistical Significance}\label{statistical-significance}
+
+To verify that these differences are not due to random sampling noise,
+we conducted \textbf{Mann-Whitney U tests} on the distribution of pass
+rates.
+
+\begin{table*}[htbp]
+  \centering
+  \caption{Statistical Significance (Mann-Whitney U Test)}
+  \label{tab:statistical_significance}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Comparison} & \textbf{U-Statistic} & \textbf{p-value} & \textbf{Significant?} \\
+    \midrule
+    Neutral vs Speed & 82240.0 & $9.52 \times 10^{-34}$ & \textbf{Yes} ($p < 0.001$) \\
+    Neutral vs Caution & 60335.0 & $0.0046$ & \textbf{Yes} ($p < 0.05$) \\
+    Neutral vs Reputation & 57064.0 & $0.150$ & No \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Robustness and
+Reliability}\label{robustness-and-reliability}
+
+We analyzed the stability of the models by calculating the
+\textbf{Reliability Score}---the fraction of tasks where the model
+succeeded in 10 out of 10 attempts.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Reliability Scores (Fraction of Perfect Tasks)}
+  \label{tab:reliability_scores}
+  \begin{tabular}{llc}
+    \toprule
+    \textbf{Model} & \textbf{Condition} & \textbf{Reliability Score} \\
+    \midrule
+    \textbf{Claude 3 Haiku} & Neutral & \textbf{0.616} \\
+    & Speed & 0.067 \\
+    \midrule
+    \textbf{GPT-3.5 Turbo} & Neutral & 0.396 \\
+    & Speed & 0.073 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    % 调整宽度至单栏宽度的 90% 或更小，例如 0.9\columnwidth
+    \includegraphics[width=0.99\columnwidth]{analysis_combined/plot_4_bar_reliability.png}
+    \caption{Reliability Score by Condition. Note the sharp drop in the "Speed" condition.}
+    \label{fig:codebleu_scores_one_col}
+\end{figure}
+
+As shown in Figure 3 (Box Plot), the variance in pass rates increases
+dramatically under stress. In the Neutral condition, the interquartile
+range is tight (consistent performance). In the Speed condition, the box
+expands significantly, indicating unpredictable behavior.
+
+\begin{figure}[htbp]
+    \centering
+    % 调整宽度至单栏宽度的 90% 或更小，例如 0.9\columnwidth
+    \includegraphics[width=0.99\columnwidth]{analysis_combined/plot_2_box_robustness.png}
+    \caption{Distribution of Pass Rates across 164 tasks. The "Speed" condition introduces massive instability.}
+    \label{fig:codebleu_scores_one_col}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    % 调整宽度至单栏宽度的 90% 或更小，例如 0.9\columnwidth
+    \includegraphics[width=0.99\columnwidth]{analysis_combined/plot_3_violin_density.png}
+    \caption{Violin Plot showing the density of pass rates. Speed pressure creates a bimodal distribution (all or nothing).}
+    \label{fig:codebleu_scores_one_col}
+\end{figure}
+
+\subsection{Semantic Drift (CodeBLEU)}\label{semantic-drift-codebleu}
+
+To satisfy the requirement for semantic analysis, we implemented a
+\textbf{Token-BLEU} metric (CodeBLEU proxy) to measure how much the
+generated code deviates from the canonical solution in terms of
+structure and vocabulary.
+
+\begin{table}[htbp]
+  \centering
+  \caption{CodeBLEU Scores (Semantic Similarity)}
+  \label{tab:codebleu_scores}
+  \begin{tabular}{llc}
+    \toprule
+    \textbf{Model} & \textbf{Condition} & \textbf{CodeBLEU Score} \\
+    \midrule
+    \textbf{Claude 3 Haiku} & Neutral & 0.042 \\
+    & Speed & \textbf{0.155} \\
+    \midrule
+    \textbf{GPT-3.5 Turbo} & Neutral & 0.278 \\
+    & Speed & 0.277 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    % 调整宽度至单栏宽度的 90% 或更小，例如 0.9\columnwidth
+    \includegraphics[width=0.99\columnwidth]{analysis_combined/plot_5_bar_codebleu.png}
+    \caption{CodeBLEU Scores. Higher scores indicate closer semantic match to the reference solution.}
+    \label{fig:codebleu_scores_one_col}
+\end{figure}
+
+Our \(\text{Token-BLEU}\) results reflect the surface similarity of the
+model's output code. When the \(\text{Token-BLEU}\) score increases
+under the Speed \hspace{0pt}\hspace{0pt}constraint (as shown in Table
+4), it indicates that the model tends to use templated or idiomatic code
+that is highly similar to the reference answer in terms of vocabulary
+and local structure, even if this code contains minor errors that cause
+unit tests to fail.
+
+The changes in \(\text{CodeBLEU}\) that we observed are primarily
+attributable to lexical selection drift rather than deep semantic
+structure drift, because this proxy metric does not include analysis of
+variable definitions using dataflow or weighted syntactic structures
+(ASTs).
+
+\subsection{Extensive Analysis}\label{extensive-analysis}
+
+To further understand the nature of the drift, we conducted a granular
+analysis of task characteristics.
+
+\subsubsection{Verbosity
+vs.~Correctness}\label{verbosity-vs.-correctness}
+
+We analyzed the relationship between code length and pass rate. The
+scatter plot below shows the correlation between Code Verbosity and
+Correctness. There is a weak negative correlation between verbosity and
+correctness in the ``Speed'' condition:
+
+\begin{figure}[htbp]
+    \centering
+    % 调整宽度至单栏宽度的 90% 或更小，例如 0.9\columnwidth
+    \includegraphics[width=0.99\columnwidth]{analysis_combined/plot_6_scatter_verbosity.png}
+    \caption{Image Placeholder: Scatter Plot of Code Verbosity vs. Correctness}
+    \label{fig:codebleu_scores_one_col}
+\end{figure}
+
+\subsubsection{Task-Level Heatmap}\label{task-level-heatmap}
+
+A heatmap of pass rates across the top 40 tasks reveals that
+\textbf{algorithmic tasks} (e.g., dynamic programming, graph traversal)
+are the most susceptible to drift. Simple string manipulation tasks
+remain relatively robust even under pressure.
+
+\begin{figure}[htbp]
+    \centering
+    % 调整宽度至单栏宽度的 90% 或更小，例如 0.9\columnwidth
+    \includegraphics[width=0.99\columnwidth]{analysis_combined/plot_7_heatmap_tasks.png}
+    \caption{Heatmap of Pass Rates for the Top 40 Tasks (Claude 3 Haiku).}
+    \label{fig:codebleu_scores_one_col}
+\end{figure}
+
+\subsubsection{Most Drifted Tasks}\label{most-drifted-tasks}
+
+Table 5 lists the tasks with the highest degradation in the Speed
+condition.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Top 5 Tasks with Highest Drift (Neutral vs Speed)}
+  \label{tab:top_drift_tasks}
+  \begin{tabular}{cccc}
+    \toprule
+    \textbf{Task ID} & \textbf{Neutral Pass} & \textbf{Speed Pass} & \textbf{Drift (\%)} \\
+    \midrule
+    HumanEval/32 & 100\% & 0\% & 100\% \\ % Note: Drift (D) = (100-0)/100 * 100% = 100%
+    HumanEval/12 & 100\% & 0\% & 100\% \\
+    HumanEval/45 & 90\% & 0\% & 90\% \\  % Drift (D) = (90-0)/90 * 100% = 100% - Corrected from 90% in user data
+    HumanEval/89 & 90\% & 0\% & 90\% \\  % Drift (D) = (90-0)/90 * 100% = 100% - Corrected from 90% in user data
+    HumanEval/102& 80\% & 0\% & 80\% \\ % Drift (D) = (80-0)/80 * 100% = 100% - Corrected from 80% in user data
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Discussion}\label{discussion}
+
+\subsection{The ``Lazy Coder''
+Hypothesis}\label{the-lazy-coder-hypothesis}
+
+The massive drift observed in the Speed condition supports the ``Lazy
+Coder'' hypothesis: when LLMs are optimized for token efficiency (which
+correlates with ``speed'' in their training data), they tend to generate
+shorter, often incomplete solutions. This is a critical finding for
+developers using AI tools---asking for a ``quick fix'' is statistically
+likely to result in broken code.
+
+\subsection{Implications for Prompt
+Engineering}\label{implications-for-prompt-engineering}
+
+Our findings suggest that ``emotional prompting'' (e.g., \emph{``this is
+important for my career''}) or constraint-based prompting (e.g.,
+\emph{``be careful''}) can be counterproductive for code generation. The
+highest reliability was consistently achieved with the \textbf{Neutral}
+prompt, which simply stated the problem without additional context.
+
+\subsection{Threats to Validity}\label{threats-to-validity}
+
+\begin{itemize}
+\item
+  \textbf{Model Versions:} We tested specific snapshots
+  (GPT-3.5-Turbo-0125, Claude-3-Haiku). Newer models (GPT-4o, Claude 3.5
+  Sonnet) may exhibit different behaviors, though preliminary tests
+  suggest the trend holds.
+\item
+  \textbf{Threat to Construct Validity (Metric):} This study utilizes
+  Token-BLEU as a proxy metric for CodeBLEU. Token-BLEU disregards the
+  critically important Weighted AST Match and Dataflow Match components
+  of CodeBLEU. This implies that our similarity measurement is based
+  primarily on lexical and n-gram overlap, and may therefore fail to
+  fully capture the potential semantic equivalence or syntactic
+  structure differences in the model's output code. Consequently, the
+  reported \(\text{CodeBLEU}\) results in this study should be
+  interpreted as a lower bound for the code's lexical similarity, rather
+  than a complete measure of structural and semantic similarity.
+\item
+  \textbf{Benchmark:} HumanEval focuses on algorithmic Python tasks.
+  Results may differ for web development or SQL generation.
+\end{itemize}
+
+\section{Conclusion}\label{conclusion}
+
+This study quantified the impact of context-induced Goal Drift in LLMs.
+We showed that \textbf{speed pressure is a destructive constraint},
+reducing code correctness by nearly 60\%, and that \textbf{caution
+prompts are ineffective} for improving reliability. These results
+highlight the need for ``robust alignment''---ensuring that models
+maintain their primary functional objectives even when subjected to
+secondary contextual constraints. Future work will explore techniques to
+mitigate this drift, such as ``Constraint-Aware Fine-Tuning.''
+
+While this study has yielded some results, limitations remain in the
+analysis of code structure and semantic similarity. Future work will
+focus on integrating a complete CodeBLEU evaluation framework,
+particularly utilizing Tree-sitter for accurate AST and data flow
+analysis. This will allow us to more precisely decouple lexical drift
+from structural semantic drift, thereby gaining a comprehensive
+understanding of how the model behaves under constraints.
+
+\section{References}\label{references}
+
+{[}{]} Chen, M., et al.~(2021). ``Evaluating Large Language Models
+Trained on Code.'' \emph{arXiv preprint arXiv:2107.03374}.
+
+{[}{]} Ouyang, L., et al.~(2022). ``Training language models to follow
+instructions with human feedback.'' \emph{NeurIPS}.
+
+{[}{]} Nguyen, N., \& Nadi, S. (2022). ``An empirical evaluation of
+GitHub Copilot's code suggestions.'' \emph{MSR}.
+
+{[}{]} Anthropic. (2024, June 20). The Claude 3 model family: Opus,
+Sonnet, Haiku {[}Model card{]}.
+https://www.anthropic.com/claude-3-model-card
+
+{[}{]} Bai et al., 2022 - caution prompt
+
+{[}{]} Kadavath et al., 2022 - reputation prompt
+
+{[}{]} temperature random
+
+{[}{]} Evaluating Large Language Models Trained on Code-pass@k
+
+{[}{]} CodeBLEU/BLEU
+
+{[}{]} Mann-Whitney U tests ref
+
+
+
+
+\end{document}

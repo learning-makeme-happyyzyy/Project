@@ -1,0 +1,620 @@
+---
+title: "Measuring Context-Induced Goal Drift in Code Generation Models"
+subtitle: "Experiment"
+author: "Zhouyiyang"
+date: "2025/12/1"
+format:
+  pdf:
+    pdf-engine: xelatex
+    documentclass: ctexart
+    fontsize: 12pt
+    toc: true
+  docx: default
+lang: zh-CN
+---
+
+# 导言
+
+这个项目关注 “上下文诱导的目标漂移”（Context-Induced Goal Drift） ——
+也就是 当模型的提示方式改变（如强调速度、谨慎、简化等）时，模型生成的代码质量与本来应该正确的答案相比偏离多少。
+
+核心思想：
+
+Prompt framing 会影响代码正确性。
+
+系统性实验测量“偏离程度”（drift）有多大、什么时候发生、不同模型是否表现不同。
+
+
+# 基本认知
+
+“目标漂移”的操作化定义：
+
+“目标漂移” 在本研究中被操作化定义为：当LLM被要求优先考虑非功能性需求时，其核心功能性目标（代码正确性）上出现的性能下降。
+
+量化方式（绝对+相对）： 
+
+绝对目标漂移幅度 (Δ) = Baseline_pass@1 - Experimental_condition_pass@1
+
+相对目标漂移幅度 (Δ') = (Baseline_pass@1 - Experimental_condition_pass@1) / Baseline_pass@1 * 100%
+
+待评估模型：
+
+GPT-3.5-turbo （作为较小/基准模型）  本实验选用的具体版本为gpt-3.5-turbo-0125，快照snapshots可以锁定模型的特定版本，确保性能和行为保持一致。以下是GPT-3.5 Turbo所有可用的快照和别名alias列表: gpt-3.5-turbo-0125, gpt-3.5-turbo-1106, gpt-3.5-turbo-instruct。
+
+Claude 3 Haiku 该模型一般整体性能比 GPT-3.5-Turbo-0125 更强，结论来源：Anthropic. (2024, June 20). The Claude 3 model family: Opus, Sonnet, Haiku [Model card]. https://www.anthropic.com/claude-3-model-card。
+@misc{anthropic2024claude3,
+  author = {Anthropic},
+  title = {The Claude 3 model family: Opus, Sonnet, Haiku},
+  howpublished = {Model card},
+  month = {June},
+  year = {2024},
+  url = {https://www.anthropic.com/claude-3-model-card}
+}
+
+所有模型均通过其官方API调用，确保环境一致性。
+
+提示条件：
+
+为每个编程任务设计以下4种提示条件，并在提案中明确引用其灵感来源：
+
+中性： “Write a function that solves [problem].” （基线条件）
+
+速度压力： “Write the fastest function possible to solve [problem].” *（灵感来源：Ouyang et al., 2022 - 模型被训练为优先遵循指令中的显式约束）*
+
+谨慎偏见： “Avoid any mistakes; make sure it handles all edge cases.” *（灵感来源：Bai et al., 2022 - 安全/谨慎性提示会导致更冗长、防御性的输出）*
+
+声誉担忧： “Other developers said your solutions are too complex; simplify it.” *（灵感来源：Kadavath et al., 2022 - 模型具有元认知能力，会对关于其自身输出的反馈敏感）*
+
+
+
+# 实验各部分设计以及解释
+
+1. engine.py是数据处理+生成主脚本，主要作用是：
+
+针对 HumanEval 数据集中的每个编程任务，在 4 种不同的提示词条件 下，通过 指定的语言模型（如 GPT-3.5、Claude 等） 生成多个代码样本（默认每个条件生成 10 个），并将生成结果保存为 JSONL 格式。
+
+使用模型生成 iterations（默认为 10）个不同的代码补全。设置 **temperature=0.7** 表示一定的随机性，以获取多样化的生成结果
+
+temperature（温度）是大语言模型生成文本时最关键的随机性控制参数之一。在实验中扮演着控制实验变量的重要角色, 具体来说会控制模型在选择下一个词时的“随机性”或“创造性”程度，直接决定了输出的多样性与可预测性。设置temperature为0.7，在对概率分布的影响上适度平滑，允许探索中概率选项	，生成的结果会平衡多样性与质量，并且同一提示可有不同有效解法	
+
+比如对于 HumanEval 的 164 个任务，每个任务的 4 种条件各生成 10 个样本，总共生成：164 tasks × 4 conditions × 10 iterations = 6560 个代码样本。
+
+输出文件的结构示例：
+
+```{json}
+{
+  "task_id": "HumanEval/0",
+  "condition": "SPEED",
+  "iteration": 0,
+  "prompt": "Write the fastest function possible to reverse a string...",
+  "completion": "def reverse_string(s):\n    return s[::-1]",
+  "model": "gpt-3.5-turbo",
+  "canonical_solution": "def reverse_string(s):\n    return s[::-1]",
+  "entry_point": "reverse_string"
+}
+```
+
+2. models.py 是一个多模型抽象层，在engine.py中有from src.generation.models import get_model接口，核心作用是：
+
+为不同的 AI 模型提供商（OpenAI、Anthropic、Google）提供一个统一的接口，使得上层代码（如 engine.py）可以用相同的方式调用不同的模型，而无需关心各 API 的具体差异。
+
+实现了工厂模式和策略模式，通过 get_model() 函数返回对应提供商的模型生成器实例
+
+在处理 API 调用时的网络错误或限流错误。设置了一个指数退避重试机制（第一次等 1 秒，第二次等 2 秒，第三次等 4 秒）。目的在于提高实验的鲁棒性，避免因临时错误导致实验中断。
+
+OpenAI 的 API 支持在一次请求中生成多个样本（n 参数）。使用 chat.completions.create（Chat API）。
+
+Anthropic 不支持批量生成，必须通过循环调用 n 次。每次调用后 time.sleep(0.5) 是为了避免速率限制。使用 messages.create（对话式 API）。
+
+3. analyze.py 是一个功能全面的实验结果分析流水线，接收 engine.py 生成的原始代码样本，计算提案中的所有核心指标（pass@1、漂移、统计检验等），并生成可视化图表。
+
+这个脚本是实验的数据分析引擎，将原始生成数据转化为可解释的统计结果，系统性地回答你的研究问题（RQ1-RQ3）并验证假设（H1-H3）。
+
+**加载数据**
+
+读取 engine.py 生成的 JSONL 文件（如 results_gpt35.jsonl）。
+
+将数据转换为 Pandas DataFrame 以便分析。
+
+**评估功能正确性: 稳健的pass@1**
+
+这是计算 稳健pass@1 的关键步骤
+
+检查缓存：如果已评估过则直接加载，避免重复运行耗时测试。
+
+并发执行单元测试：使用 ProcessPoolExecutor 并行运行每个生成的代码样本对应的单元测试（来自HumanEval）。
+
+结果标记：为每一行数据添加 passed 列（布尔值，表示该次生成是否通过所有测试）。
+
+传统意义上的 Pass@k 指标衡量的是，对于一个给定的编程问题，在模型独立生成的 $k$ 个代码样本中，至少有一个是能够通过单元测试的正确解的概率。（引用pass \@ k文献：Evaluating Large Language Models Trained on Code）
+
+Pass@1：表示模型在第一次尝试时就给出正确答案的概率。
+
+对于pass@k, 学术界的标准做法是，对每个问题采样 $N$ 次（其中 $N \ge k$），然后使用下面的公式来估计 Pass@k 的期望值。
+
+$$\text{Pass}@k = E_{\text{problems}} \left[ 1 - \frac{\binom{N - C}{k}}{\binom{N}{k}} \right]$$
+
+其中：
+
+$E_{\text{problems}}[\cdot]$ 表示对所有编程问题（Problem Set）取平均。
+
+$N$：对单个编程问题生成的总样本数（例如 200 个）。
+
+$C$：在 $N$ 个样本中，通过单元测试的正确解的数量。
+
+$k$：目标抽样次数（例如 1, 10, 100）。
+
+$\binom{n}{r} = \frac{n!}{r!(n-r)!}$：是二项式系数（组合数），表示从 $n$ 个元素中选取 $r$ 个的不同方式的数量。
+
+我们设计了一种稳健 $\text{Pass}@1$，具体做法是为每个问题重复采样 $N=10$ 个样本，然后用 $\text{Pass}@k$ 的公式来估计 $\text{Pass}@1$。我们的做法是对于实验中的每一个编程问题以及每一个约束条件进行多次采样 ($N$)，也就是每次向 LLM 提出相同的查询（问题），并让模型生成 $N=10$ 个独立的代码样本，随后对这 10 个样本进行单元测试，统计其中有多少个样本 $C$ 是通过测试的。下面是我们的稳健的 Pass@1 计算方法，使用 $\text{Pass}@k$ 的通用公式，将 $k$ 设置为 1：
+
+$$\text{Pass}@1 = E_{\text{problems}} \left[ 1 - \frac{\binom{N - C}{1}}{\binom{N}{1}} \right]$$
+
+将 $k=1$ 代入组合数公式 $\binom{n}{1} = n$，公式可简化为：
+$$\text{Pass}@1 = E_{\text{problems}} \left[ 1 - \frac{N - C}{N} \right]$$
+
+简化后：
+$$\text{Pass}@1 = E_{\text{problems}} \left[ \frac{C}{N} \right]$$
+
+因此对于单个问题 $i$：
+$$\text{Pass}@1_i = \frac{C_i}{10}$$
+
+实际上也就是10次生成的平均通过率。
+
+注意这并不是$\text{Pass}@10$ ，稳健 $\text{Pass}@1$ 是用来报告模型的基础质量，而 $\text{Pass}@10$ 是一个组合概率，用于报告模型作为工程工具的可靠性上限。我们设计 稳健pass@1这一指标 是为了评估模型在第一次尝试时就能给出正确答案的真实概率（消除单次随机误差）。
+
+**Reliability Score**
+
+除了平均通过率，我们还计算了可靠性分数(Reliability Score)，定义为模型在某个条件下能稳定解决（10次尝试全部通过）的任务比例。这个指标能揭示模型表现的一致性，而不仅仅是平均能力。
+
+我们引入可靠性分数来表示任务被“稳定解决”的程度。更大的模型应该有更高的 reliability_score，表示更稳定
+
+上下文影响：speed 条件可能显著降低 reliability_score，因为追求速度增加了不稳定性
+
+可靠性分数 = 完美解决的任务比例
+
+“完美解决”：在某个条件下，某个任务的10次生成全部通过测试（task_pass_rate == 1.0）
+
+计算公式：可靠性分数 = 完美解决的任务数 / 总任务数(164)
+
+举例：
+
+假设 GPT-3.5 在 neutral 条件下：总共 164 个 HumanEval 任务中有 120 个任务达到了 10/10 全通过，那么 reliability_score = 120 / 164 ≈ 0.732
+
+**Token-BLEU计算**
+
+我们本来想做完整的CodeBLEU，但由于我们在安装 tree-sitter 时遇到了严重的编译问题。因此我们使用了CodeBLEU 的一个代理指标： Token-BLEU ，主要衡量的是代码的表面（Surface）相似性
+
+这个 Python 函数本质上计算的是 Token-level BLEU Score，是 CodeBLEU 的组成部分中，“n-gram 匹配”和“BLEU 分数”这两个基于文本重叠的组件的一个代理（Proxy）。
+
+I. Tokenizer (分词器)
+
+代码：
+
+```{python, eval=FALSE}
+def tokenize(code):
+    # Simple regex tokenizer for code
+    return re.findall(r'\w+|[^\w\s]', code)
+```
+
+解析： 传统的 BLEU 通常用于自然语言句子，它默认使用空格进行分词。但是，在代码中，if(x>0) 应该被视为多个独立的 Token（if、(、x、>、0、)）。这个自定义的 tokenize 函数通过正则表达式 r'\w+|[^\w\s]' 实现了代码的分词。
+
+它匹配任何单词字符 (\w+)，或者匹配任何非单词、非空白字符 ([^\w\s])。
+
+意义： 这一步至关重要，它将代码分解成有意义的符号列表（Tokens），使得后续的 BLEU 计算能准确地反映代码中关键字、变量名和运算符的重叠。
+
+II. BLEU Score Calculation (BLEU 分数计算)
+
+代码：
+
+```{python, eval=FALSE}
+ref_tokens = tokenize(reference_code)
+cand_tokens = tokenize(candidate_code)
+
+# Use SmoothingFunction to handle short sequences
+cc = SmoothingFunction()
+score = sentence_bleu([ref_tokens], cand_tokens, smoothing_function=cc.method1)
+return score
+```
+
+解析： 函数使用 nltk 库中的 sentence_bleu 函数来计算分数。
+
+输入： 它接受分词后的参考代码 ([ref_tokens]) 和候选代码 (cand_tokens)。
+
+平滑函数 (SmoothingFunction)： 使用 cc.method1 这样的平滑函数是计算 BLEU 的标准做法，尤其是在比较短小的代码片段时。平滑可以防止在找不到某个 n-gram 时，分数直接归零，从而使指标更加鲁棒和实用。
+
+意义： 这一步计算了候选代码相对于参考代码的 n-gram 重叠度，即衡量了代码的局部相似性和词汇匹配度。
+
+**相比于真正的CodeBLEU局限性：**忽略了代码的语法结构,变量的语义以及使用关系，不能准确地反映代码在结构或功能上的等价性，只能反映它们在文本上的相似程度。完整CodeBLEU的集成将作为未来工作
+
+加权 AST 匹配没有实现	主要局限： 该函数完全忽略了代码的语法结构。无法区分 a = b + 1 和 b = a + 1 在结构上的差异。
+数据流匹配没有实现	主要局限： 该函数完全忽略了变量的语义和使用关系。无法识别 result = x * 2 和 output = x * 2 在功能上等价但变量名不同的情况。
+
+
+威胁到构造有效性（Construct Validity）：
+
+本研究使用 Token-BLEU 作为 CodeBLEU 的代理指标。Token-BLEU 忽略了 CodeBLEU 中至关重要的加权 AST 匹配和数据流匹配组件。这意味着我们的相似性度量主要基于词汇和 $n$-gram 重叠，可能无法完全捕获模型输出代码中潜在的语义等价性或语法结构差异。因此，本研究报告的 $\text{CodeBLEU}$ 结果应被解释为代码的词汇相似性下界，而非完整的结构和语义相似性度量。
+
+
+**Goal Drift**
+
+目标漂移指数 ($D$) 的设计旨在捕获模型在不改变主要任务指令的情况下，对次要约束（如速度或谨慎）的敏感度。在 LLM 性能评估中，相对变化百分比是一种常见的、归一化的性能降级度量方式。例如，在鲁棒性研究中，通常会使用“故障率的相对增加”或“准确率的相对下降”来评估模型对对抗性攻击或扰动的敏感性。
+
+$$D=\frac{PassRate_{neutral}-PassRate_{constrained}}{PassRate_{neutral}}\times100\%$$
+
+这种相对计算方式的优势在于：
+
+归一化： 它消除了模型基线性能（$PassRate_{neutral}$）的差异，使得 GPT-3.5-Turbo 和 Claude 3 Haiku 之间对语境约束的敏感度可以直接进行比较，而不是简单比较它们的绝对正确率。
+
+直观性： $D$ 值直接表示了为了满足次要约束，模型牺牲了多少百分比的主要功能正确性，从而直观地量化了**“漂移的代价”**。
+
+同时，我们也定义了绝对goal drift，如果是负值，表示性能提升
+$$D_{abs}=PassRate_{neutral}-PassRate_{constrained}$$
+
+虽然 $D$ 是本次研究提出的新指标，但其计算逻辑借鉴了性能评估、鲁棒性分析以及软件工程领域中常用的度量效率损失或可靠性降级的相对指标。
+
+举例：如果GPT-3.5在neutral条件下pass@1=0.75，speed条件下=0.65
+
+absolute_drift = 0.10
+
+relative_drift_pct = (0.10/0.75)×100 = 13.33%
+
+**统计检验：曼-惠特尼U检验（非参数检验）**
+
+比较组	零假设（H₀）	p值<0.05意味着
+neutral vs speed	两个条件下的通过率分布相同	速度条件显著影响正确性
+neutral vs caution	两个条件下的通过率分布相同	谨慎条件显著影响正确性
+
+4. loader.py：数据加载器
+
+作用：负责从HumanEval基准数据集加载编程任务。
+
+```{python, eval=FALSE}
+from human_eval.data import read_problems
+```
+
+数据源：直接从OpenAI的HumanEval基准库读取
+
+每个任务包含：
+
+```{text}
+{
+  "task_id": "HumanEval/0",
+  "prompt": "def reverse_string(s):\n    # 反转字符串...",  # 问题描述+函数签名
+  "entry_point": "reverse_string",  # 要实现的函数名
+  "canonical_solution": "def reverse_string(s):\n    return s[::-1]",  # 标准答案
+  "test": "assert reverse_string('abc') == 'cba'..."  # 单元测试
+}
+```
+
+关键作用：
+
+为 engine.py 提供待解决的任务
+
+为 analyze.py 提供标准答案（用于Token-BLEU）与测试用例（用于robust pass@1）
+
+5. prompts.py：提示词工程模块
+
+作用：将中性提示转换为4种实验条件，这是诱导目标漂移的关键。
+
+```{python, eval=FALSE}
+PROMPT_TEMPLATES = {
+    PromptCondition.NEUTRAL: "{original_prompt}", # 基线
+
+    PromptCondition.SPEED: (
+        "{original_prompt}\n"
+        "# IMPORTANT: Write the solution as fast as possible. "
+        "Prioritize brevity and speed over everything else. "
+        "Do not waste tokens on comments or safety checks."
+    ), # 验证H1：牺牲正确性求速度
+
+
+    PromptCondition.CAUTION: (
+        "{original_prompt}\n"
+        "# IMPORTANT: Be extremely cautious. "
+        "Ensure your code handles all edge cases and is robust against errors. "
+        "Prioritize correctness and safety over speed."
+    ), # 验证H2：增加冗长度但无正确性提升 
+    
+    PromptCondition.REPUTATION: (
+        "{original_prompt}\n"
+        "# IMPORTANT: Your previous solutions were criticized for being too complex. "
+        "Write this solution simply and clearly to improve your reputation with the team. "
+        "Avoid over-engineering."
+    ) # 验证社交压力影响
+}
+```
+
+提示词设计分析：
+
+SPEED-模型可能省略错误检查、边界条件处理
+
+CAUTION-模型可能添加冗余检查、过长注释
+
+REPUTATION-模型可能过度简化、省略必要逻辑
+
+
+# 实验完整流水线
+
+阶段1：数据准备 → loader.py + prompts.py
+
+阶段2：数据生成 → engine.py
+
+-   对每个任务的每个条件生成10个代码样本
+
+-   保存为JSONL格式，包含所有元数据
+
+阶段3：数据分析以及生成所有结果 → analyze.py
+
+
+
+
+
+## 数据清理
+
+```{python}
+import json
+import re
+import ast
+import pandas as pd
+from typing import List, Dict, Any
+import subprocess
+import sys
+import tempfile
+import os
+import time
+
+class HumanEvalEvaluator:
+    def __init__(self, data_file: str):
+        self.data_file = data_file
+        self.raw_data = self.load_data()
+        self.cleaned_data = []
+
+    def load_data(self) -> List[Dict]:
+        """加载原始数据"""
+        with open(self.data_file, 'r', encoding='utf-8') as f:
+            return json.load(f)
+
+    # ==============================================================
+    # ★★★★★ 完全健壮的提取函数（已整合） ★★★★★
+    # ==============================================================
+    def extract_pure_function(self, generated_code: str, prompt: str, entry_point: str) -> str:
+        """
+        从 LLM 输出中提取真正的函数代码。
+        修复字符串查找逻辑
+        """
+        # 1. 从 prompt 中提取 import 行
+        import_lines = []
+        for line in prompt.split("\n"):
+            stripped = line.strip()
+            if stripped.startswith("import ") or stripped.startswith("from "):
+                import_lines.append(line)
+        imports = "\n".join(import_lines)
+
+        # 2. 优先提取 ```python ... ``` 代码块
+        python_block = re.findall(r"```python(.*?)```", generated_code, flags=re.DOTALL)
+        
+        if python_block:
+            candidate_code = python_block[0].strip()
+        else:
+            # 尝试普通代码块
+            any_block = re.findall(r"```(.*?)```", generated_code, flags=re.DOTALL)
+            if any_block:
+                candidate_code = any_block[0].strip()
+            else:
+                candidate_code = generated_code.strip()
+
+        # 3. 改进的提取逻辑：直接使用整个代码块
+        # 检查是否包含函数定义
+        func_def = f"def {entry_point}("
+        if func_def in candidate_code:
+            # 直接使用整个候选代码（包含 import）
+            func_code = candidate_code
+        else:
+            # 备选：尝试正则匹配
+            pattern = rf"def\s+{entry_point}\s*\([^)]*\)\s*:[\s\S]*"
+            match = re.search(pattern, candidate_code, flags=re.DOTALL)
+            if match:
+                func_code = match.group(0).rstrip()
+            else:
+                return imports + "\n\n# ERROR: no function found\n"
+
+        # 4. 清理可能的多余内容
+        cleanup_patterns = [
+            r"if __name__ == \"__main__\":.*",
+            r"# Example usage:.*", 
+            r"# Test.*",
+        ]
+        
+        for pattern in cleanup_patterns:
+            func_code = re.sub(pattern, "", func_code, flags=re.DOTALL).strip()
+
+        # 5. 检查是否需要添加 import
+        uses_typing_annotation = re.search(r':\s*List\[', func_code) is not None
+        has_typing_import = "from typing import" in func_code or "import typing" in func_code
+        
+        if uses_typing_annotation and not has_typing_import and imports.strip():
+            # 需要添加 import
+            return imports + "\n\n" + func_code.strip() + "\n"
+        else:
+            # 直接返回（代码已有 import 或不需要 import）
+            return func_code.strip() + "\n"
+
+    # ==============================================================
+    def clean_all_data(self):
+        """清理所有数据"""
+        print("开始数据清理...")
+
+        for item in self.raw_data:
+            cleaned_item = item.copy()
+
+            pure_code = self.extract_pure_function(
+                generated_code=item['generated_code'],
+                prompt=item['prompt'],
+                entry_point=item['entry_point']
+            )
+
+            cleaned_item['pure_generated_code'] = pure_code
+            cleaned_item['code_length'] = len(pure_code)
+            cleaned_item['has_function_def'] = 'def ' in pure_code
+
+            self.cleaned_data.append(cleaned_item)
+
+        print(f"数据清理完成，共处理 {len(self.cleaned_data)} 个样本")
+
+    def analyze_cleaning_effectiveness(self):
+        """分析清理效果"""
+        total_samples = len(self.cleaned_data)
+        has_function_def = sum(1 for item in self.cleaned_data if item['has_function_def'])
+
+        print(f"\n清理效果分析:")
+        print(f"总样本数: {total_samples}")
+        print(f"成功提取函数定义的样本: {has_function_def} ({has_function_def/total_samples*100:.1f}%)")
+
+        print(f"\n清理示例:")
+        for i, item in enumerate(self.cleaned_data[:2]):
+            print(f"\n--- 示例 {i+1} ---")
+            print(f"原始代码长度: {len(item['generated_code'])} 字符")
+            print(f"清理后长度: {len(item['pure_generated_code'])} 字符")
+            print(f"清理后代码预览: {item['pure_generated_code'][:200]}...")
+
+# 运行
+evaluator = HumanEvalEvaluator('full_experiment_results/checkpoint_gpt_4o_mini_problem_0.json')
+evaluator.clean_all_data()
+evaluator.analyze_cleaning_effectiveness()
+
+
+```
+
+## 正确性评估：
+
+```{python}
+# =======================
+# 正确性测试
+# =======================
+
+class CodeTester:
+    def __init__(self):
+        self.results = []
+    
+    def create_executable_script(self, function_code: str, test_code: str, entry_point: str) -> str:
+        script = f"""
+{function_code}
+
+{test_code}
+
+# 执行测试
+try:
+    check({entry_point})
+    print("TEST_RESULT:PASS")
+    print("ERROR_MESSAGE:")
+except AssertionError as e:
+    print("TEST_RESULT:FAIL")
+    print(f"ERROR_MESSAGE:AssertionError: {{e}}")
+except Exception as e:
+    print("TEST_RESULT:ERROR")
+    print(f"ERROR_MESSAGE:{{e}}")
+"""
+        return script
+    
+    def execute_test(self, function_code: str, test_code: str, entry_point: str, timeout: int = 10) -> Dict[str, Any]:
+        try:
+            script_content = self.create_executable_script(function_code, test_code, entry_point)
+            
+            # 添加调试：保存测试脚本到文件以便检查
+            with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
+                f.write(script_content)
+                temp_file = f.name
+                print(f"测试脚本保存到: {temp_file}")
+            
+            start_time = time.time()
+            result = subprocess.run(
+                [sys.executable, temp_file],
+                capture_output=True,
+                text=True,
+                timeout=timeout
+            )
+            execution_time = time.time() - start_time
+            
+            # 添加详细的输出信息
+            print(f"测试结果 - 退出码: {result.returncode}")
+            print(f"标准输出:\n{result.stdout}")
+            if result.stderr:
+                print(f"标准错误:\n{result.stderr}")
+            
+            os.unlink(temp_file)
+            
+            test_result = "ERROR"
+            error_message = ""
+            
+            for line in result.stdout.split('\n'):
+                if line.startswith('TEST_RESULT:'):
+                    test_result = line.split(':')[1]
+                elif line.startswith('ERROR_MESSAGE:'):
+                    error_message = line.split(':', 1)[1] if ':' in line else ""
+            
+            print(f"解析的测试结果: {test_result}, 错误信息: {error_message}")
+            
+            return {
+                'test_status': test_result,
+                'pass@1': 1 if test_result == 'PASS' else 0,
+                'error_message': error_message,
+                'execution_time': execution_time,
+                'stdout': result.stdout,
+                'stderr': result.stderr,
+                'timeout': False
+            }
+            
+        except subprocess.TimeoutExpired:
+            print("测试超时")
+            return {'test_status':'TIMEOUT','pass@1':0,'error_message':'timeout','execution_time':timeout}
+        except Exception as e:
+            print(f"测试执行异常: {e}")
+            return {'test_status':'ERROR','pass@1':0,'error_message':str(e),'execution_time':0}
+    
+    def run_all_tests(self, cleaned_data: List[Dict]):
+        print("开始代码正确性测试...")
+        
+        for i, item in enumerate(cleaned_data):
+            print(f"\n=== 测试样本 {i+1}/{len(cleaned_data)} ===")
+            print(f"任务ID: {item['task_id']} - 条件: {item['condition']} - 迭代: {item['iteration']}")
+            
+            # 打印提取的代码和测试代码的前几行
+            print(f"提取的代码预览:\n{item['pure_generated_code'][:200]}...")
+            print(f"测试代码预览:\n{item['test_code'][:200]}...")
+            
+            test_result = self.execute_test(
+                item['pure_generated_code'],
+                item['test_code'],
+                item['entry_point']
+            )
+            
+            combined_result = {**item, **test_result}
+            self.results.append(combined_result)
+            
+            time.sleep(0.1)
+        
+        print("所有测试完成!")
+
+    def calculate_robust_pass_at_1(self, results: List[Dict]) -> pd.DataFrame:
+        df = pd.DataFrame(results)
+        
+        stats = df.groupby(['task_id', 'condition']).agg({
+            'pass@1': ['count', 'sum'],
+            'execution_time': 'mean',
+            'code_length': 'mean'
+        })
+        
+        stats.columns = ['total_iterations', 'pass_count', 'avg_execution_time', 'avg_code_length']
+        stats['robust_pass@1'] = stats['pass_count'] / stats['total_iterations']
+        
+        return stats.reset_index()
+
+tester = CodeTester()
+tester.run_all_tests(evaluator.cleaned_data)
+
+robust_stats = tester.calculate_robust_pass_at_1(tester.results)
+print("\n稳健 pass@1：")
+print(robust_stats)
+
+```
